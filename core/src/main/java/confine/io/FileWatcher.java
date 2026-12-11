@@ -21,8 +21,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public final class FileWatcher implements AutoCloseable {
+
+    private static final Logger LOGGER = Logger.getLogger(FileWatcher.class.getName());
 
     private final long debounceMillis;
     private final WatchService watchService;
@@ -154,7 +158,11 @@ public final class FileWatcher implements AutoCloseable {
             return;
         }
         for (Consumer<Path> consumer : consumers) {
-            consumer.accept(file);
+            try {
+                consumer.accept(file);
+            } catch (RuntimeException exception) {
+                LOGGER.log(Level.WARNING, "File watcher listener failed for " + file, exception);
+            }
         }
     }
 

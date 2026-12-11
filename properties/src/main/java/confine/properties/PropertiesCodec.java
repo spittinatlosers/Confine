@@ -458,6 +458,8 @@ final class PropertiesCodec {
     private String escapeKey(String key) {
         return key
                 .replace("\\", "\\\\")
+                .replace("#", "\\#")
+                .replace("!", "\\!")
                 .replace(".", "\\.")
                 .replace("=", "\\=")
                 .replace(":", "\\:")

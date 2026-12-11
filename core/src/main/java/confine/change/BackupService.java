@@ -3,7 +3,7 @@ package confine.change;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.FileAlreadyExistsException;
 
 public final class BackupService {
 
@@ -16,22 +16,17 @@ public final class BackupService {
         }
         String fileName = source.getFileName().toString();
         int dot = fileName.lastIndexOf('.');
-        String backupName;
-        if (dot > 0) {
-            backupName = fileName.substring(0, dot)
-                    + "-backup-v"
-                    + version
-                    + fileName.substring(dot);
-        } else {
-            backupName = fileName + "-backup-v" + version;
-        }
-        Path target = source.resolveSibling(backupName);
+        String stem = (dot > 0 ? fileName.substring(0, dot) : fileName) + "-backup-v" + version;
+        String extension = dot > 0 ? fileName.substring(dot) : "";
         try {
-            if (target.getParent() != null) {
-                Files.createDirectories(target.getParent());
+            for (int attempt = 0; ; attempt++) {
+                String suffix = attempt == 0 ? "" : "-" + attempt;
+                Path target = source.resolveSibling(stem + suffix + extension);
+                try {
+                    return Files.copy(source, target);
+                } catch (FileAlreadyExistsException occupied) {
+                }
             }
-            Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
-            return target;
         } catch (IOException exception) {
             throw new IllegalStateException("failed to backup " + source, exception);
         }
